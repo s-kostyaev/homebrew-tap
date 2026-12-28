@@ -1,0 +1,32 @@
+# s-kostyaev/homebrew-tap
+
+Prebuilt Homebrew formulas (no OCaml toolchain required) for agent-first CLI
+tools by Sergey Kostyaev:
+
+| Formula | Description |
+|---|---|
+| `ixtty` | `libvterm`-backed PTY and TUI inspection CLI for AI agents (static `libvterm`, zero runtime deps) |
+| `ixprobe` | Native OCaml CDP browser inspection and UI verification CLI for AI agents |
+| `sandwalk` | Deterministic research harness (`sandwalk` + `swq` + adapters + skills) |
+| `oq` | Agent-first CLI for deterministic Org-mode querying |
+| `texiq` | Agent-first CLI for deterministic GNU Info manual querying |
+
+## Install
+
+```console
+brew tap s-kostyaev/tap
+brew install ixtty ixprobe sandwalk oq texiq
+```
+
+Or install any single tool directly:
+
+```console
+brew install s-kostyaev/tap/ixtty
+brew install s-kostyaev/tap/ixprobe
+brew install s-kostyaev/tap/sandwalk
+brew install s-kostyaev/tap/oq
+brew install s-kostyaev/tap/texiq
+```
+
+Bundled agent skills for `ixtty`, `ixprobe`, and `sandwalk` are installed under
+`$(brew --prefix)/share/<tool>/skills/`.
