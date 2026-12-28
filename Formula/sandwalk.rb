@@ -4,6 +4,8 @@ class Sandwalk < Formula
   version "0.10.2"
   license "MIT"
 
+  depends_on "jq"
+  depends_on "pandoc"
   uses_from_macos "sqlite"
 
   on_macos do
@@ -29,6 +31,12 @@ class Sandwalk < Formula
     <<~EOS
       The bundled agent skills (deep-research, swq) are installed at:
         #{pkgshare}/skills
+
+      Optional runtime tools for additional adapters:
+        - Web search: Docker (managed SearXNG), ddgr, or Exa/Tavily/Serper API keys
+        - JS/authenticated pages: ixprobe + Chrome/Chromium
+        - Rich documents (PDF/Office): docling (or xberg), poppler (pdftoppm), LibreOffice
+        - Local search & YouTube: ugrep, qmd, yt-dlp
     EOS
   end
 

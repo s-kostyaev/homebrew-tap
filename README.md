@@ -32,3 +32,9 @@ brew install s-kostyaev/tap/texiq
 
 Bundled agent skills for all five tools (`ixtty`, `ixprobe`, `sandwalk`, `oq`,
 and `texiq`) are installed under `$(brew --prefix)/share/<tool>/skills/`.
+
+## Runtime dependencies
+
+- `oq`, `texiq`, `ixtty`: standalone binaries (no extra packages required; `ixtty serve` uses `srt` if installed).
+- `ixprobe`: requires Chrome or Chromium.
+- `sandwalk`: installs `jq` and `pandoc` automatically via Homebrew; optional adapters use `python3`, `docling` (or `xberg`), `poppler` (`pdftoppm`), LibreOffice (`soffice`), Docker (managed SearXNG) or search API keys, `ugrep`, `qmd`, `yt-dlp`, and `ixprobe`.

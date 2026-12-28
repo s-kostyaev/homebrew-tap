@@ -27,6 +27,9 @@ class Ixprobe < Formula
     <<~EOS
       The bundled agent skill is installed at:
         #{pkgshare}/skills/ixprobe
+
+      Requires a local Chrome or Chromium browser (Chrome, Chromium, Chrome for
+      Testing, Brave, or Edge).
     EOS
   end
 
