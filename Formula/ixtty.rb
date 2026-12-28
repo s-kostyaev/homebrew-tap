@@ -1,20 +1,20 @@
 class Ixtty < Formula
   desc "libvterm-backed PTY and TUI inspection CLI for AI agents"
   homepage "https://github.com/s-kostyaev/ixtty"
-  version "0.1.0"
+  version "0.1.1"
   license "MIT"
 
   on_macos do
     on_arm do
       url "https://github.com/s-kostyaev/ixtty/releases/download/v#{version}/ixtty-v#{version}-darwin-arm64.tar.gz"
-      sha256 "fbf33446fc4b02a97ac6391720b00b26318e36371566acf7d6f9df451d218a20"
+      sha256 "43d721984c20ebf8b83a2b0f54d9e3d6e5bca90cd187f35e6fd84b1430f3cf25"
     end
   end
 
   on_linux do
     on_intel do
       url "https://github.com/s-kostyaev/ixtty/releases/download/v#{version}/ixtty-v#{version}-linux-x86_64.tar.gz"
-      sha256 "0e4a8f421fb8b33abbafa3066d4f74fb91de8b169d2c91e21410f70ecdd46803"
+      sha256 "c5c9d72860154965d2efb425cb18e283ad349de70f29f5b307796d6cf56e35f8"
     end
   end
 
