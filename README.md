@@ -15,6 +15,8 @@ tools by Sergey Kostyaev:
 
 ```console
 brew tap s-kostyaev/tap
+# Newer Homebrew versions may require trusting third-party taps once:
+brew trust s-kostyaev/tap
 brew install ixtty ixprobe sandwalk oq texiq
 ```
 
@@ -28,5 +30,5 @@ brew install s-kostyaev/tap/oq
 brew install s-kostyaev/tap/texiq
 ```
 
-Bundled agent skills for `ixtty`, `ixprobe`, and `sandwalk` are installed under
-`$(brew --prefix)/share/<tool>/skills/`.
+Bundled agent skills for all five tools (`ixtty`, `ixprobe`, `sandwalk`, `oq`,
+and `texiq`) are installed under `$(brew --prefix)/share/<tool>/skills/`.
