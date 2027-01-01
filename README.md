@@ -38,3 +38,9 @@ and `texiq`) are installed under `$(brew --prefix)/share/<tool>/skills/`.
 - `oq`, `texiq`, `ixtty`: standalone binaries (no extra packages required; `ixtty serve` uses `srt` if installed).
 - `ixprobe`: requires Chrome or Chromium.
 - `sandwalk`: installs `jq` and `pandoc` automatically via Homebrew; optional adapters use `python3`, `docling` (or `xberg`), `poppler` (`pdftoppm`), LibreOffice (`soffice`), Docker (managed SearXNG) or search API keys, `ugrep`, `qmd`, `yt-dlp`, and `ixprobe`.
+
+## Release sync & CI
+
+- `.github/workflows/sync-formulas.yml` runs every 6 hours (and on manual `workflow_dispatch`) using the repository's built-in `GITHUB_TOKEN` (no cross-repo PATs). It checks upstream GitHub Releases for every `Formula/*.rb`, cross-checks GitHub API asset digests with `.sha256` sidecars, verifies changed formulas with `brew install` + `brew test` on `macos-15`, and opens or updates a PR on `automation/sync-formulas`.
+- `.github/workflows/ci.yml` runs unit tests, `ruby -c`, `python3 scripts/sync_formulas.py --check`, and (on PRs touching `Formula/*.rb`) `brew install` + `brew test` on `macos-15`.
+- Local check: `python3 scripts/sync_formulas.py --check` (or `--write` to update formulas locally).
