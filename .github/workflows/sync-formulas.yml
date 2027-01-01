@@ -97,6 +97,9 @@ jobs:
           mkdir -p "$(dirname "$tap_dir")"
           rm -rf "$tap_dir"
           ln -s "$GITHUB_WORKSPACE" "$tap_dir"
+          if brew help trust >/dev/null 2>&1; then
+            brew trust --tap s-kostyaev/tap
+          fi
 
           while IFS= read -r formula; do
             [ -n "$formula" ] || continue
