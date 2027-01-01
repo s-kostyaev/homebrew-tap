@@ -1,0 +1,85 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run sync script unit tests
+        run: python3 -m unittest discover -s tests -v
+      - name: Check Ruby syntax of all formulas
+        run: |
+          for f in Formula/*.rb; do
+            ruby -c "$f"
+          done
+      - name: Verify formulas match latest GitHub Releases and SHA256s
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 scripts/sync_formulas.py --check
+
+  brew-test:
+    runs-on: macos-15
+    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Detect formulas to test
+        id: detect
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            formulas=$(for f in Formula/*.rb; do basename "$f" .rb; done)
+          else
+            git fetch origin "$BASE_REF"
+            formulas=$(git diff --name-only "origin/$BASE_REF...HEAD" -- 'Formula/*.rb' | xargs -I{} basename {} .rb || true)
+          fi
+          printf '%s\n' "$formulas" | sed '/^$/d' > /tmp/formulas-to-test.txt
+          if [ -s /tmp/formulas-to-test.txt ]; then
+            echo "has_formulas=true" >> "$GITHUB_OUTPUT"
+            cat /tmp/formulas-to-test.txt
+          else
+            echo "has_formulas=false" >> "$GITHUB_OUTPUT"
+            echo "No Formula/*.rb changes detected; skipping brew install/test."
+          fi
+      - name: Install and test changed formulas via Homebrew
+        if: steps.detect.outputs.has_formulas == 'true'
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: "1"
+          HOMEBREW_NO_INSTALL_CLEANUP: "1"
+          HOMEBREW_NO_ENV_HINTS: "1"
+        run: |
+          set -euo pipefail
+          tap_dir="$(brew --repository)/Library/Taps/s-kostyaev/homebrew-tap"
+          mkdir -p "$(dirname "$tap_dir")"
+          rm -rf "$tap_dir"
+          ln -s "$GITHUB_WORKSPACE" "$tap_dir"
+          if brew help trust >/dev/null 2>&1; then
+            brew trust --tap s-kostyaev/tap
+          fi
+
+          while IFS= read -r formula; do
+            [ -n "$formula" ] || continue
+            echo "=== Testing s-kostyaev/tap/$formula ==="
+            brew info --json=v2 "s-kostyaev/tap/$formula" >/dev/null
+            brew install --formula "s-kostyaev/tap/$formula"
+            brew test "s-kostyaev/tap/$formula"
+          done < /tmp/formulas-to-test.txt

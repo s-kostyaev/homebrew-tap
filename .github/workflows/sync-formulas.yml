@@ -1,0 +1,169 @@
+name: Sync Formulas
+
+on:
+  schedule:
+    # Check upstream GitHub Releases every 6 hours.
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Check and verify updates without opening a PR"
+        type: boolean
+        default: false
+
+permissions: {}
+
+concurrency:
+  group: sync-formulas
+  cancel-in-progress: false
+
+jobs:
+  detect:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      changed: ${{ steps.sync.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run unit tests
+        run: python3 -m unittest discover -s tests -v
+      - name: Sync formulas from latest GitHub Releases
+        id: sync
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/sync-bundle/Formula
+          python3 scripts/sync_formulas.py \
+            --write \
+            --summary-file /tmp/sync-bundle/sync-summary.md \
+            --changed-file /tmp/sync-bundle/changed-formulas.txt
+          if [ -s /tmp/sync-bundle/changed-formulas.txt ]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            echo "Changed formulas:"
+            cat /tmp/sync-bundle/changed-formulas.txt
+          else
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "All formulas are already up to date."
+          fi
+      - name: Validate updated formulas
+        if: steps.sync.outputs.changed == 'true'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for f in Formula/*.rb; do
+            ruby -c "$f"
+          done
+          python3 scripts/sync_formulas.py --check
+          cp Formula/*.rb /tmp/sync-bundle/Formula/
+      - name: Upload updated formulas artifact
+        if: steps.sync.outputs.changed == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: synced-formulas
+          retention-days: 1
+          path: /tmp/sync-bundle
+
+  verify-macos:
+    runs-on: macos-15
+    needs: detect
+    if: needs.detect.outputs.changed == 'true'
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download updated formulas
+        uses: actions/download-artifact@v4
+        with:
+          name: synced-formulas
+          path: /tmp/sync-bundle
+      - name: Apply updated formulas
+        run: |
+          set -euo pipefail
+          cp /tmp/sync-bundle/Formula/*.rb Formula/
+      - name: Install and test updated formulas on macOS arm64
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: "1"
+          HOMEBREW_NO_INSTALL_CLEANUP: "1"
+          HOMEBREW_NO_ENV_HINTS: "1"
+        run: |
+          set -euo pipefail
+          tap_dir="$(brew --repository)/Library/Taps/s-kostyaev/homebrew-tap"
+          mkdir -p "$(dirname "$tap_dir")"
+          rm -rf "$tap_dir"
+          ln -s "$GITHUB_WORKSPACE" "$tap_dir"
+          if brew help trust >/dev/null 2>&1; then
+            brew trust --tap s-kostyaev/tap
+          fi
+
+          while IFS= read -r formula; do
+            [ -n "$formula" ] || continue
+            echo "=== Verifying s-kostyaev/tap/$formula ==="
+            brew info --json=v2 "s-kostyaev/tap/$formula" >/dev/null
+            brew install --formula "s-kostyaev/tap/$formula"
+            brew test "s-kostyaev/tap/$formula"
+          done < /tmp/sync-bundle/changed-formulas.txt
+
+  open-pr:
+    runs-on: ubuntu-latest
+    needs: [detect, verify-macos]
+    if: needs.detect.outputs.changed == 'true' && inputs.dry_run != true
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download verified formulas
+        uses: actions/download-artifact@v4
+        with:
+          name: synced-formulas
+          path: /tmp/sync-bundle
+      - name: Create or update sync PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          BRANCH="automation/sync-formulas"
+          cp /tmp/sync-bundle/Formula/*.rb Formula/
+
+          if git diff --quiet -- Formula/; then
+            echo "No Formula/*.rb diff after applying artifact."
+            exit 0
+          fi
+
+          changed_list=$(tr '\n' ' ' < /tmp/sync-bundle/changed-formulas.txt | sed 's/ *$//')
+          existing_pr=$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number // empty')
+
+          # Avoid redundant force-pushes if an open PR already has the exact same Formula/ contents.
+          if [ -n "$existing_pr" ] && git fetch origin "$BRANCH" 2>/dev/null; then
+            if git diff --quiet "origin/$BRANCH" -- Formula/; then
+              echo "Open PR #$existing_pr already matches updated Formula/ contents."
+              exit 0
+            fi
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B "$BRANCH"
+          git add Formula/*.rb
+          git commit -m "chore(formula): sync $changed_list"
+          git push --force origin "$BRANCH"
+
+          {
+            cat /tmp/sync-bundle/sync-summary.md
+            echo ""
+            echo "Verified with \`unittest\`, \`ruby -c\`, \`sync_formulas.py --check\`, and \`brew install && brew test\` on \`macos-15\` in: $RUN_URL"
+          } > /tmp/pr-body.md
+
+          TITLE="chore(formula): sync $changed_list"
+          if [ -n "$existing_pr" ]; then
+            gh pr edit "$existing_pr" --title "$TITLE" --body-file /tmp/pr-body.md
+          else
+            gh pr create --base main --head "$BRANCH" --title "$TITLE" --body-file /tmp/pr-body.md
+          fi

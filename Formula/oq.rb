@@ -7,7 +7,7 @@ class Oq < Formula
   on_macos do
     on_arm do
       url "https://github.com/s-kostyaev/oq/releases/download/v#{version}/oq-v#{version}-darwin-arm64.tar.gz"
-      sha256 "5b2e8d1b664fa666c9d014e0e888795db57a55e7cb6daed62fd4fb6a25c40408"
+      sha256 "da2ed6cf7cfc9d3c1be1e47230d2fb6f6a8a996ee20109022de4ce093beb68ea"
     end
   end
 
