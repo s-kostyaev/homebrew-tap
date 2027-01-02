@@ -1,20 +1,20 @@
 class Ixprobe < Formula
   desc "CDP-backed browser inspection and UI verification CLI for AI agents"
   homepage "https://github.com/s-kostyaev/ixprobe"
-  version "0.3.2"
+  version "0.3.3"
   license "MIT"
 
   on_macos do
     on_arm do
       url "https://github.com/s-kostyaev/ixprobe/releases/download/v#{version}/ixprobe-v#{version}-darwin-arm64.tar.gz"
-      sha256 "0e8474c5f824a0b2798c8b8929d4dcfd1892f3a56755f2563b05325e4df79d5b"
+      sha256 "000adf583068102ed6df6ac986857f941f325a5d8c1c5a6c94abd6483a7d4738"
     end
   end
 
   on_linux do
     on_intel do
       url "https://github.com/s-kostyaev/ixprobe/releases/download/v#{version}/ixprobe-v#{version}-linux-x86_64.tar.gz"
-      sha256 "c061756ffec953ab7472d603e8a493c3da9c5a8d0695789c57409f38cb434a1e"
+      sha256 "737d6b570b70a3d00aa472a1ba7bf889ebe85578e93445895cda37821e8b579b"
     end
   end
 
