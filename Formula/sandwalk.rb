@@ -1,7 +1,7 @@
 class Sandwalk < Formula
   desc "Deterministic source-grounded research harness (sandwalk + swq) for AI agents"
   homepage "https://github.com/s-kostyaev/sandwalk"
-  version "0.10.2"
+  version "0.11.1"
   license "MIT"
 
   depends_on "jq"
@@ -11,14 +11,14 @@ class Sandwalk < Formula
   on_macos do
     on_arm do
       url "https://github.com/s-kostyaev/sandwalk/releases/download/v#{version}/sandwalk-v#{version}-darwin-arm64.tar.gz"
-      sha256 "5813631b28c70f31a106c581225b06fece82aa619d2d0a5346de1e36f3d85800"
+      sha256 "94657b5150f78d119856df253c7a17f60c80e9495abda5418291f96981daa4a5"
     end
   end
 
   on_linux do
     on_intel do
       url "https://github.com/s-kostyaev/sandwalk/releases/download/v#{version}/sandwalk-v#{version}-linux-x86_64.tar.gz"
-      sha256 "7af2a96245ac43c1960dfe494397542ae6c3e65d130192d68d5785f19d49a665"
+      sha256 "3f717ac9e0d19a092a51d4f6af9d7eb4c2b9b5293d6547eee57c6f3176134e3d"
     end
   end
 
